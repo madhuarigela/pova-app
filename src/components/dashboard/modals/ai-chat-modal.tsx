@@ -13,16 +13,16 @@ const DEFAULT_MESSAGES: AIChatMessage[] = [
   {
     id: "1",
     sender: "pova",
-    text: "Hello! I'm POVA Health AI, your personalized cycle & hormone wellness guide. You're currently in your Follicular Phase. How can I help you today?",
+    text: "Hello! I'm POVA Health AI, your cycle & wellness assistant. How can I help you today?",
     timestamp: "Just now",
   },
 ];
 
 const PHASE_RESPONSES: Record<string, string> = {
-  food: "During your Follicular phase, focus on light, fresh foods rich in zinc and vitamin E (pumpkin seeds, avocado, leafy greens) to support rising estrogen levels.",
-  workout: "Your energy is building! This phase is ideal for high-intensity cardio, strength training, or challenging workout routines.",
-  cramps: "For cramp relief, try applying gentle heat to your lower abdomen, drinking warm chamomile or ginger tea, and taking magnesium glycinate.",
-  default: "I've analyzed your cycle metrics. Based on your current phase, maintaining steady hydration, balanced protein intake, and consistent sleep hygiene will optimize your energy.",
+  food: "Focus on balanced, nutrient-dense foods rich in zinc, magnesium, and healthy fats to support your energy.",
+  workout: "Adjust movement intensity according to your energy levels. Listen to your body and incorporate adequate recovery.",
+  cramps: "For cramp relief, try applying gentle heat to your lower abdomen, drinking warm chamomile tea, and staying hydrated.",
+  default: "I've analyzed your cycle metrics. Maintaining steady hydration, balanced protein intake, and consistent sleep hygiene will optimize your energy.",
 };
 
 export function AIChatModal({ isOpen, onClose, initialPrompt }: AIChatModalProps) {
@@ -35,6 +35,7 @@ export function AIChatModal({ isOpen, onClose, initialPrompt }: AIChatModalProps
     if (initialPrompt && isOpen) {
       handleSendMessage(initialPrompt);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPrompt, isOpen]);
 
   useEffect(() => {
@@ -101,7 +102,7 @@ export function AIChatModal({ isOpen, onClose, initialPrompt }: AIChatModalProps
                   Online
                 </span>
               </div>
-              <p className="text-xs text-ink-muted">Tuned to your Follicular Phase metrics</p>
+              <p className="text-xs text-ink-muted">Cycle & Hormone Wellness Guide</p>
             </div>
           </div>
 

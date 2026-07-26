@@ -1,28 +1,20 @@
 "use client";
 import { useState } from "react";
-import { Shield, Check, Copy, HeartHandshake } from "lucide-react";
+import { Shield, Check, Copy, HeartHandshake, UserPlus } from "lucide-react";
 import type { CareCircleMember } from "@/types/dashboard";
 
-const MOCK_MEMBERS: CareCircleMember[] = [
-  { id: "1", name: "Alex (Partner)", role: "Partner", sharingActive: true },
-  { id: "2", name: "Dr. Sarah Lin (OB-GYN)", role: "Doctor", sharingActive: false },
-];
+interface CareCircleCardProps {
+  members?: CareCircleMember[];
+}
 
-export function CareCircleCard() {
-  const [members, setMembers] = useState<CareCircleMember[]>(MOCK_MEMBERS);
+export function CareCircleCard({ members = [] }: CareCircleCardProps) {
   const [copied, setCopied] = useState(false);
-  const inviteCode = "POVA-8821-CARE";
+  const inviteCode = "POVA-CARE-INVITE";
 
   const handleCopy = () => {
     navigator.clipboard.writeText(inviteCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  const toggleSharing = (id: string) => {
-    setMembers((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, sharingActive: !m.sharingActive } : m))
-    );
   };
 
   return (
@@ -49,7 +41,7 @@ export function CareCircleCard() {
       <div className="p-3 rounded-xl bg-surface-raised border border-border flex items-center justify-between">
         <div>
           <span className="text-[10px] uppercase font-mono tracking-wider text-ink-muted block">
-            Partner Invite Code
+            Share Invite Code
           </span>
           <span className="font-mono font-bold text-ink text-sm">{inviteCode}</span>
         </div>
@@ -62,34 +54,33 @@ export function CareCircleCard() {
         </button>
       </div>
 
-      {/* Member List */}
-      <div className="space-y-2">
-        <span className="text-xs font-semibold text-ink block">Connected Members ({members.length})</span>
-        {members.map((m) => (
-          <div key={m.id} className="p-3 rounded-xl bg-surface border border-border/70 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-full bg-plum-100 dark:bg-plum-900/50 text-plum-700 dark:text-plum-300 flex items-center justify-center font-bold text-xs">
-                {m.name.charAt(0)}
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-ink">{m.name}</p>
-                <p className="text-[10px] text-ink-muted">{m.role} • {m.sharingActive ? "Live Sync Active" : "Paused"}</p>
+      {/* Member List or Empty State */}
+      {members.length > 0 ? (
+        <div className="space-y-2">
+          <span className="text-xs font-semibold text-ink block">Connected Members ({members.length})</span>
+          {members.map((m) => (
+            <div key={m.id} className="p-3 rounded-xl bg-surface border border-border/70 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-full bg-plum-100 dark:bg-plum-900/50 text-plum-700 dark:text-plum-300 flex items-center justify-center font-bold text-xs">
+                  {m.name.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-ink">{m.name}</p>
+                  <p className="text-[10px] text-ink-muted">{m.role} • {m.sharingActive ? "Sharing Active" : "Pending"}</p>
+                </div>
               </div>
             </div>
-
-            <button
-              onClick={() => toggleSharing(m.id)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
-                m.sharingActive
-                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300"
-                  : "bg-surface-raised text-ink-muted border-border"
-              }`}
-            >
-              {m.sharingActive ? "Sharing On" : "Sharing Off"}
-            </button>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="py-6 text-center space-y-2 border border-dashed border-border rounded-xl p-4">
+          <UserPlus className="h-6 w-6 text-ink-faint mx-auto" />
+          <p className="text-xs font-semibold text-ink">No Care Circle Members Added Yet</p>
+          <p className="text-[11px] text-ink-muted max-w-xs mx-auto">
+            Share your private code to securely connect a partner, caregiver, or healthcare provider.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

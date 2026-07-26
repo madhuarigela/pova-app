@@ -16,11 +16,11 @@ interface HeaderNavProps {
   phaseName?: string;
 }
 
-export function HeaderNav({ user, userName, phaseName = "Follicular Phase" }: HeaderNavProps) {
+export function HeaderNav({ user, userName, phaseName }: HeaderNavProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-  const displayName = userName || user?.user_metadata?.name || user?.email?.split("@")[0] || "User";
+  const displayName = userName || user?.user_metadata?.name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "User";
 
   return (
     <header className="sticky top-0 z-40 w-full backdrop-blur-xl bg-surface/80 border-b border-border/60 transition-all">
@@ -61,10 +61,12 @@ export function HeaderNav({ user, userName, phaseName = "Follicular Phase" }: He
         {/* Phase Pill & Actions */}
         <div className="flex items-center gap-3">
           {/* Phase Badge */}
-          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-phase-follicular/15 text-emerald-800 dark:text-emerald-200 border border-phase-follicular/30">
-            <span className="h-2 w-2 rounded-full bg-phase-follicular animate-ping" />
-            <span>{phaseName}</span>
-          </div>
+          {phaseName && (
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-phase-follicular/15 text-emerald-800 dark:text-emerald-200 border border-phase-follicular/30">
+              <span className="h-2 w-2 rounded-full bg-phase-follicular animate-ping" />
+              <span>{phaseName}</span>
+            </div>
+          )}
 
           {/* Notification Button */}
           <div className="relative">
@@ -74,26 +76,15 @@ export function HeaderNav({ user, userName, phaseName = "Follicular Phase" }: He
               aria-label="Notifications"
             >
               <Bell className="h-5 w-5" />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-danger" />
             </button>
 
             {/* Notification Drawer Popover */}
             {notificationsOpen && (
-              <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-surface border border-border shadow-soft p-4 z-50 text-sm animate-fade-up">
-                <div className="flex items-center justify-between mb-3 pb-2 border-b border-border">
+              <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-surface border border-border shadow-soft p-4 z-50 text-sm animate-fade-up">
+                <div className="flex items-center justify-between mb-2 pb-2 border-b border-border">
                   <span className="font-semibold text-ink">Notifications</span>
-                  <span className="text-xs text-ink-faint">2 new</span>
                 </div>
-                <div className="space-y-2 text-xs">
-                  <div className="p-2.5 rounded-xl bg-plum-50/60 dark:bg-plum-900/20 text-ink">
-                    <p className="font-medium">Hydration Reminder</p>
-                    <p className="text-ink-muted mt-0.5">Drink a glass of water for your follicular phase boost.</p>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-surface-raised border border-border text-ink">
-                    <p className="font-medium">Fertile Window Approaching</p>
-                    <p className="text-ink-muted mt-0.5">Predicted high fertility starts in 3 days.</p>
-                  </div>
-                </div>
+                <p className="text-xs text-ink-muted py-2 text-center">No new notifications</p>
               </div>
             )}
           </div>

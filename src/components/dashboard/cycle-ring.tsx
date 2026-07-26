@@ -1,10 +1,10 @@
 "use client";
 import { motion } from "framer-motion";
-import { Sparkles, Zap } from "lucide-react";
+import { Sparkles, Zap, Calendar } from "lucide-react";
 import type { CycleStatus } from "@/types/dashboard";
 
 interface CycleRingProps {
-  status: CycleStatus;
+  status: CycleStatus | null;
   onOpenLogModal: () => void;
 }
 
@@ -42,9 +42,32 @@ export function CycleRing({ status, onOpenLogModal }: CycleRingProps) {
   const strokeWidth = 16;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
+
+  if (!status) {
+    return (
+      <div className="card glass p-6 flex flex-col items-center justify-center text-center relative overflow-hidden space-y-4">
+        <div className="p-4 rounded-full bg-plum-100 dark:bg-plum-900/50 text-plum-700 dark:text-plum-300">
+          <Calendar className="h-10 w-10" />
+        </div>
+        <div>
+          <h3 className="font-display font-bold text-lg text-ink">No Cycle Data Yet</h3>
+          <p className="text-sm text-ink-muted max-w-xs mt-1">
+            Complete onboarding or log your period start date to activate live cycle day calculations.
+          </p>
+        </div>
+        <button
+          onClick={onOpenLogModal}
+          className="px-6 py-2.5 rounded-xl bg-plum-700 hover:bg-plum-900 text-white font-medium text-sm shadow-md transition-all flex items-center gap-2"
+        >
+          <Zap className="h-4 w-4 text-amber-300" />
+          Log Period Start Date
+        </button>
+      </div>
+    );
+  }
+
   const progress = status.currentDay / status.totalDays;
   const strokeDashoffset = circumference - progress * circumference;
-
   const phaseStyle = PHASE_COLORS[status.phase] ?? DEFAULT_PHASE_STYLE;
 
   return (

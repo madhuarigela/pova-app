@@ -3,7 +3,7 @@ import { Bot, Sparkles, ArrowRight, Zap, Coffee } from "lucide-react";
 import type { CyclePhase } from "@/types/dashboard";
 
 interface AIInsightCardProps {
-  phase: CyclePhase;
+  phase?: CyclePhase;
   onOpenAIChat: (initialPrompt?: string) => void;
 }
 
@@ -16,19 +16,19 @@ const PHASE_INSIGHTS: Record<CyclePhase, {
 }> = {
   follicular: {
     title: "Rising Estrogen & High Energy Phase",
-    advice: "Your energy levels are building steadily as estrogen rises. This is the optimal window for new projects, skill-building, and high-intensity workouts.",
-    nutrition: "Focus on lean proteins, fermented foods (kimchi, yogurt), and antioxidant-rich berries to support liver estrogen metabolism.",
-    fitness: "High-intensity interval training (HIIT), strength training, or dynamic dance workouts.",
+    advice: "Your energy levels are building steadily as estrogen rises. This is the optimal window for new projects, skill-building, and active pursuits.",
+    nutrition: "Focus on lean proteins, fermented foods, and antioxidant-rich berries to support liver estrogen metabolism.",
+    fitness: "Cardio workouts, strength training, or dynamic movement routines.",
     prompts: [
       "What foods best support follicular phase energy?",
       "Can I do intense workouts today?",
-      "Explain how rising estrogen affects my focus.",
+      "Explain how rising estrogen affects focus.",
     ],
   },
   ovulation: {
     title: "Peak Energy & Fertile Window",
-    advice: "Estrogen and Luteinizing Hormone peak. Confidence and social communication peak naturally around ovulation.",
-    nutrition: "Hydrate heavily! Incorporate fiber-rich greens, avocado, and zinc-rich seeds (pumpkin, sesame).",
+    advice: "Estrogen and Luteinizing Hormone peak naturally. Energy and social communication are naturally elevated.",
+    nutrition: "Hydrate heavily! Incorporate fiber-rich greens, avocado, and zinc-rich seeds.",
     fitness: "Peak physical power — heavy lifting, sprint sessions, or group sports.",
     prompts: [
       "How to track ovulation symptoms accurately?",
@@ -38,8 +38,8 @@ const PHASE_INSIGHTS: Record<CyclePhase, {
   },
   luteal: {
     title: "Progesterone Dominant & Slowing Down Phase",
-    advice: "Progesterone rises, warming body temperature and calming metabolic rate. Prioritize restful sleep and gentle movement.",
-    nutrition: "Magnesium-rich foods (dark chocolate, spinach, almonds) and complex carbs (sweet potato, oats) to balance mood.",
+    advice: "Progesterone rises, warming body temperature and calming metabolic rate. Prioritize restful sleep and steady movement.",
+    nutrition: "Magnesium-rich foods (spinach, dark chocolate, almonds) and complex carbs (sweet potato, oats).",
     fitness: "Pilates, steady-state walking, yoga, or mobility training.",
     prompts: [
       "How can I manage luteal phase cravings?",
@@ -50,7 +50,7 @@ const PHASE_INSIGHTS: Record<CyclePhase, {
   menstrual: {
     title: "Rest & Renewal Phase",
     advice: "Estrogen and progesterone are at baseline levels. Rest, hydrate, and take time for restorative self-care.",
-    nutrition: "Iron-rich foods (lentils, grass-fed beef), vitamin C for absorption, and warming ginger tea.",
+    nutrition: "Iron-rich foods (lentils, beans), vitamin C for absorption, and warming teas.",
     fitness: "Gentle restorative stretching, light walks, or rest days.",
     prompts: [
       "Natural remedies to relieve menstrual cramps?",
@@ -61,6 +61,34 @@ const PHASE_INSIGHTS: Record<CyclePhase, {
 };
 
 export function AIInsightCard({ phase, onOpenAIChat }: AIInsightCardProps) {
+  if (!phase) {
+    return (
+      <div className="card p-5 glass relative overflow-hidden flex flex-col justify-between space-y-4">
+        <div className="flex items-center gap-2">
+          <div className="p-2 rounded-xl bg-plum-700 text-white">
+            <Bot className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="font-display font-semibold text-ink text-base">POVA Health AI</h2>
+            <p className="text-xs text-ink-muted">Phase Sync Insight</p>
+          </div>
+        </div>
+        <div className="py-2 text-center space-y-1">
+          <p className="text-sm font-semibold text-ink">Phase Insights Inactive</p>
+          <p className="text-xs text-ink-muted">
+            Complete onboarding or log your period start date to unlock phase-synced wellness advice.
+          </p>
+        </div>
+        <button
+          onClick={() => onOpenAIChat()}
+          className="w-full py-2 rounded-xl bg-plum-50 dark:bg-plum-900/30 text-plum-700 dark:text-plum-300 font-semibold text-xs border border-plum-200 dark:border-plum-800 hover:bg-plum-100 transition"
+        >
+          Open AI Assistant Chat
+        </button>
+      </div>
+    );
+  }
+
   const insight = PHASE_INSIGHTS[phase] || PHASE_INSIGHTS.follicular;
 
   return (

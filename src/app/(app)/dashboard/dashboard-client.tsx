@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { HeaderNav } from "@/components/navigation/header-nav";
 import { CycleRing } from "@/components/dashboard/cycle-ring";
 import { PredictionBanner } from "@/components/dashboard/prediction-banner";
@@ -12,41 +12,32 @@ import { HealthRemindersCard } from "@/components/dashboard/health-reminders-car
 import { RecentActivityTimeline } from "@/components/dashboard/recent-activity-timeline";
 import { LogSymptomsModal } from "@/components/dashboard/modals/log-symptoms-modal";
 import { AIChatModal } from "@/components/dashboard/modals/ai-chat-modal";
+import { createClient } from "@/lib/supabase/client";
+import { calculateCycleMetrics } from "@/lib/cycle-calculator";
 import type { User } from "@supabase/supabase-js";
-import type { CycleStatus, RecentActivity } from "@/types/dashboard";
+import type { CycleStatus, RecentActivity, CareCircleMember } from "@/types/dashboard";
+
+import type { Database } from "@/types/database";
+
+type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
+type CycleLogRow = Database["public"]["Tables"]["cycle_logs"]["Row"];
+type SymptomLogRow = Database["public"]["Tables"]["symptom_logs"]["Row"];
+type CareCircleRow = Database["public"]["Tables"]["care_circle_members"]["Row"];
 
 interface DashboardClientProps {
   user: User | null;
 }
 
-const INITIAL_CYCLE_STATUS: CycleStatus = {
-  currentDay: 14,
-  totalDays: 28,
-  phase: "follicular",
-  phaseName: "Follicular Phase",
-  phaseDescription: "Estrogen levels are rising. Energy and focus are naturally increasing — great time for active pursuits.",
-  nextPeriodDays: 14,
-  nextPeriodDate: "Aug 9, 2026",
-  periodLengthDays: 5,
-  confidenceScore: 94,
-  fertileWindow: {
-    isFertileNow: true,
-    chance: "High",
-    ovulationDay: 14,
-    startDate: "Jul 24",
-    endDate: "Jul 28",
-  },
-};
-
-const INITIAL_ACTIVITIES: RecentActivity[] = [
-  { id: "1", title: "Logged mild cramps & energy level (4/5)", timestamp: "Today, 10:30 AM", type: "symptom" },
-  { id: "2", title: "Recorded mood: Calm & Focused", timestamp: "Yesterday, 8:15 PM", type: "mood" },
-  { id: "3", title: "POVA Health AI synced follicular insights", timestamp: "Jul 24, 9:00 AM", type: "ai" },
-];
-
 export function DashboardClient({ user }: DashboardClientProps) {
-  const [cycleStatus] = useState<CycleStatus>(INITIAL_CYCLE_STATUS);
-  const [activities, setActivities] = useState<RecentActivity[]>(INITIAL_ACTIVITIES);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Database Data States
+  const [profile, setProfile] = useState<ProfileRow | null>(null);
+  const [cycleLogs, setCycleLogs] = useState<CycleLogRow[]>([]);
+  const [symptomLogs, setSymptomLogs] = useState<SymptomLogRow[]>([]);
+  const [careCircleMembers, setCareCircleMembers] = useState<CareCircleMember[]>([]);
+  const [cycleStatus, setCycleStatus] = useState<CycleStatus | null>(null);
 
   // Modal controls
   const [logModalOpen, setLogModalOpen] = useState(false);
@@ -54,7 +45,82 @@ export function DashboardClient({ user }: DashboardClientProps) {
   const [aiChatOpen, setAiChatOpen] = useState(false);
   const [aiInitialPrompt, setAiInitialPrompt] = useState<string | undefined>(undefined);
 
-  const userName = user?.user_metadata?.name || user?.email?.split("@")[0] || "Friend";
+  const fetchAllDashboardData = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const supabase = createClient();
+      const currentUser = user || (await supabase.auth.getUser()).data.user;
+
+      if (!currentUser) {
+        setLoading(false);
+        return;
+      }
+
+      // Fetch Profile
+      const { data: prof, error: profErr } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      if (profErr) throw profErr;
+      setProfile(prof as ProfileRow | null);
+
+      // Fetch Cycle Logs
+      const { data: logs, error: logsErr } = await supabase
+        .from("cycle_logs")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .order("start_date", { ascending: false });
+
+      if (logsErr) throw logsErr;
+      setCycleLogs((logs as CycleLogRow[]) || []);
+
+      // Fetch Symptom Logs
+      const { data: symptoms, error: sympErr } = await supabase
+        .from("symptom_logs")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .order("log_date", { ascending: false });
+
+      if (sympErr) throw sympErr;
+      setSymptomLogs((symptoms as SymptomLogRow[]) || []);
+
+      // Fetch Care Circle Members
+      const { data: members, error: memErr } = await supabase
+        .from("care_circle_members")
+        .select("*")
+        .eq("owner_id", currentUser.id);
+
+      if (memErr) throw memErr;
+      setCareCircleMembers(
+        ((members as CareCircleRow[]) || []).map((m) => ({
+          id: m.id,
+          name: m.invited_email,
+          role: "Partner",
+          sharingActive: m.status === "accepted",
+        }))
+      );
+
+      // Calculate real cycle status
+      const computedStatus = calculateCycleMetrics(prof as ProfileRow | null, (logs as CycleLogRow[]) || []);
+      setCycleStatus(computedStatus);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to load dashboard data from Supabase.";
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAllDashboardData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const userName = profile?.name || user?.user_metadata?.name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "";
 
   const handleOpenLogModal = (tab: "symptoms" | "mood" | "notes" = "symptoms") => {
     setLogModalTab(tab);
@@ -66,7 +132,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
     setAiChatOpen(true);
   };
 
-  const handleSaveLog = (logData: {
+  const handleSaveLog = async (logData: {
     flow?: string;
     painLevel: number;
     energyLevel: number;
@@ -74,19 +140,66 @@ export function DashboardClient({ user }: DashboardClientProps) {
     mood?: string;
     notes?: string;
   }) => {
-    const newActivity: RecentActivity = {
-      id: Date.now().toString(),
-      title: `Logged ${logData.symptoms.join(", ") || "daily entry"} (Energy ${logData.energyLevel}/5)`,
-      timestamp: "Just now",
-      type: "symptom",
+    if (!user) return;
+    const supabase = createClient();
+    const todayStr = new Date().toISOString().split("T")[0] || "";
+
+    const payload: Database["public"]["Tables"]["symptom_logs"]["Insert"] = {
+      user_id: user.id,
+      log_date: todayStr,
+      symptoms: logData.symptoms,
+      mood: logData.mood || null,
+      energy_level: logData.energyLevel,
+      notes: logData.notes || null,
     };
-    setActivities((prev) => [newActivity, ...prev]);
+
+    // 1. Upsert into symptom_logs
+    await supabase.from("symptom_logs").upsert(payload);
+
+    // 2. Refresh data
+    await fetchAllDashboardData();
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-dvh bg-base flex items-center justify-center p-4">
+        <div className="text-center space-y-3">
+          <div className="h-10 w-10 border-4 border-plum-700 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-ink-muted text-sm font-medium">Loading your real cycle parameters from Supabase...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-dvh bg-base flex items-center justify-center p-4">
+        <div className="max-w-md w-full card p-6 text-center space-y-4">
+          <h2 className="text-lg font-bold text-danger">Error Loading Dashboard</h2>
+          <p className="text-sm text-ink-muted">{error}</p>
+          <button
+            onClick={fetchAllDashboardData}
+            className="px-4 py-2 rounded-xl bg-plum-700 text-white font-medium text-xs hover:bg-plum-900 transition"
+          >
+            Retry Fetching Data
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Convert symptom logs into recent activity feed
+  const recentActivities: RecentActivity[] = (symptomLogs || []).slice(0, 5).map((s) => ({
+    id: s.id,
+    title: `Logged ${s.symptoms?.join(", ") || "symptom entry"} (Energy ${s.energy_level || "-"}/5)`,
+    timestamp: s.log_date,
+    type: "symptom",
+  }));
 
   return (
     <div className="min-h-dvh bg-base flex flex-col">
       {/* Top Header Navigation */}
-      <HeaderNav user={user} userName={userName} phaseName={cycleStatus.phaseName} />
+      <HeaderNav user={user} userName={userName} phaseName={cycleStatus?.phaseName} />
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -96,13 +209,17 @@ export function DashboardClient({ user }: DashboardClientProps) {
           
           <div className="space-y-1 relative z-10">
             <span className="text-xs uppercase font-mono tracking-widest text-plum-200">
-              Welcome Back
+              Personalized Dashboard
             </span>
             <h1 className="text-3xl sm:text-4xl font-display font-extrabold tracking-tight">
-              Hello, {userName} 👋
+              {userName ? `Hello, ${userName} 👋` : "Welcome 👋"}
             </h1>
             <p className="text-sm text-plum-100/90 max-w-lg">
-              You are on <strong className="font-semibold text-white">Day 14</strong> of your 28-day cycle ({cycleStatus.phaseName}).
+              {cycleStatus ? (
+                <>You are on <strong className="font-semibold text-white">Day {cycleStatus.currentDay}</strong> of your {cycleStatus.totalDays}-day cycle ({cycleStatus.phaseName}).</>
+              ) : (
+                <>Log your first period start date to calculate your live cycle metrics.</>
+              )}
             </p>
           </div>
 
@@ -139,16 +256,16 @@ export function DashboardClient({ user }: DashboardClientProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column: Calendar & Analytics */}
           <div className="lg:col-span-7 space-y-6">
-            <CycleCalendar />
-            <CycleAnalytics />
-            <RecentActivityTimeline activities={activities} />
+            <CycleCalendar cycleLogs={cycleLogs} symptomLogs={symptomLogs} />
+            <CycleAnalytics cycleLogs={cycleLogs} symptomLogs={symptomLogs} />
+            <RecentActivityTimeline activities={recentActivities} />
           </div>
 
           {/* Right Column: AI Assistant, Care Circle, Health Reminders */}
           <div className="lg:col-span-5 space-y-6">
-            <AIInsightCard phase={cycleStatus.phase} onOpenAIChat={handleOpenAIChat} />
-            <CareCircleCard />
-            <HealthRemindersCard />
+            <AIInsightCard phase={cycleStatus?.phase} onOpenAIChat={handleOpenAIChat} />
+            <CareCircleCard members={careCircleMembers} />
+            <HealthRemindersCard preferences={profile?.health_preferences} />
           </div>
         </div>
       </main>

@@ -10,6 +10,7 @@ const PUBLIC_ROUTES = [
   "/reset-password",
   "/verify",
   "/auth/callback",
+  "/onboarding",
 ];
 
 const isPublic = (pathname: string) =>
@@ -65,8 +66,8 @@ export async function middleware(request: NextRequest) {
     return copyCookiesAndRedirect(response, redirectUrl);
   }
 
-  // Signed-in users shouldn't see auth pages again — redirect to dashboard
-  if (user && isPublic(pathname) && pathname !== "/auth/callback") {
+  // Signed-in users shouldn't see auth/login pages again, except /onboarding
+  if (user && isPublic(pathname) && pathname !== "/auth/callback" && pathname !== "/onboarding") {
     return copyCookiesAndRedirect(response, new URL("/dashboard", request.url));
   }
 

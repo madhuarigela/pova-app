@@ -3,10 +3,52 @@ import { Calendar, Heart, ShieldCheck, TrendingUp, Sparkles } from "lucide-react
 import type { CycleStatus } from "@/types/dashboard";
 
 interface PredictionBannerProps {
-  status: CycleStatus;
+  status: CycleStatus | null;
 }
 
 export function PredictionBanner({ status }: PredictionBannerProps) {
+  if (!status) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="card p-5 glass flex flex-col justify-between">
+          <div className="flex items-center gap-2 text-ink-muted">
+            <div className="p-2 rounded-xl bg-surface-raised border border-border">
+              <Calendar className="h-5 w-5" />
+            </div>
+            <span className="text-xs uppercase font-mono tracking-wider font-semibold">
+              Next Period Prediction
+            </span>
+          </div>
+          <div className="my-4">
+            <div className="text-lg font-semibold text-ink">No Prediction Available</div>
+            <p className="text-xs text-ink-muted mt-1">
+              Log your last period date to calculate next period countdown.
+            </p>
+          </div>
+          <span className="text-xs text-ink-faint">Requires onboarding or cycle log</span>
+        </div>
+
+        <div className="card p-5 glass flex flex-col justify-between">
+          <div className="flex items-center gap-2 text-ink-muted">
+            <div className="p-2 rounded-xl bg-surface-raised border border-border">
+              <Heart className="h-5 w-5" />
+            </div>
+            <span className="text-xs uppercase font-mono tracking-wider font-semibold">
+              Fertility Status
+            </span>
+          </div>
+          <div className="my-4">
+            <div className="text-lg font-semibold text-ink">Fertility Tracking Inactive</div>
+            <p className="text-xs text-ink-muted mt-1">
+              Complete onboarding to calculate fertile window and ovulation date.
+            </p>
+          </div>
+          <span className="text-xs text-ink-faint">Requires cycle parameters</span>
+        </div>
+      </div>
+    );
+  }
+
   const { fertileWindow } = status;
 
   return (
@@ -24,7 +66,7 @@ export function PredictionBanner({ status }: PredictionBannerProps) {
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
             <ShieldCheck className="h-3 w-3" />
-            {status.confidenceScore}% High Confidence
+            {status.confidenceScore}% Confidence
           </span>
         </div>
 
@@ -39,13 +81,13 @@ export function PredictionBanner({ status }: PredictionBannerProps) {
           </div>
           <p className="text-xs text-ink-muted mt-1.5 flex items-center gap-1">
             <TrendingUp className="h-3.5 w-3.5 text-plum-500" />
-            Estimated length: {status.periodLengthDays} days (Regular cycle trend)
+            Avg cycle: {status.totalDays} days (Period avg: {status.periodLengthDays} days)
           </p>
         </div>
 
         <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs text-ink-muted">
-          <span>Based on last 6 cycles</span>
-          <span className="text-plum-700 dark:text-plum-300 font-medium">Synced with Supabase</span>
+          <span>Real Supabase Data</span>
+          <span className="text-plum-700 dark:text-plum-300 font-medium">Calculated from user log</span>
         </div>
       </div>
 
@@ -77,13 +119,13 @@ export function PredictionBanner({ status }: PredictionBannerProps) {
           <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
             {fertileWindow.isFertileNow
               ? `Est. Ovulation Day ${fertileWindow.ovulationDay} • High probability window (${fertileWindow.startDate} - ${fertileWindow.endDate}).`
-              : `Next fertile window expected in 10 days (${fertileWindow.startDate}).`}
+              : `Fertile window (${fertileWindow.startDate} - ${fertileWindow.endDate}).`}
           </p>
         </div>
 
         <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs text-ink-muted">
-          <span>Ovulation Tracking: Active</span>
-          <span className="text-amber-600 dark:text-amber-400 font-medium">BVT + Symptom Model</span>
+          <span>Ovulation Day: ~{fertileWindow.ovulationDay}</span>
+          <span className="text-amber-600 dark:text-amber-400 font-medium">Dynamic Calculation</span>
         </div>
       </div>
     </div>
