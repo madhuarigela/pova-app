@@ -3,13 +3,14 @@ import type { Database } from "@/types/database";
 type Tables = Database["public"]["Tables"];
 type Profile = Tables["profiles"]["Row"];
 export type CycleLog = Tables["cycle_logs"]["Row"];
-export type SymptomLog = Tables["symptom_logs"]["Row"] & { pain_level?: number; flow?: string };
+export type SymptomLog = Tables["symptom_logs"]["Row"] & { pain_level?: number; flow?: string; sleep_hours?: number; water_ml?: number };
 export interface TrackerData {
   profile: Profile | null;
   cycleLogs: CycleLog[];
   symptomLogs: SymptomLog[];
   dailyGoals?: Record<string, string[]>;
   theme?: "light" | "dark";
+  reminders?: { daily: boolean; time: string; period: boolean; leadDays: number };
 }
 
 const KEY = "pova.local-tracker.v1";
@@ -42,9 +43,11 @@ export function saveProfile(values: Pick<Profile, "name" | "date_of_birth" | "he
   }
   saveTracker(data);
 }
-export function saveSymptoms(log: { symptoms: string[]; mood?: string; energyLevel: number; notes?: string; painLevel: number; flow?: string }, date = localDate()) {
+export function saveSymptoms(log: { symptoms: string[]; mood?: string; energyLevel: number; notes?: string; painLevel: number; flow?: string; sleepHours?: number; waterMl?: number }, date = localDate()) {
   const data = readTracker();
   if (!validDate(date) || date > localDate()) throw new Error("Choose a valid date that is not in the future.");
+  if (log.sleepHours !== undefined && (!Number.isFinite(log.sleepHours) || log.sleepHours < 0 || log.sleepHours > 24)) throw new Error("Sleep must be between 0 and 24 hours.");
+  if (log.waterMl !== undefined && (!Number.isFinite(log.waterMl) || log.waterMl < 0 || log.waterMl > 100000)) throw new Error("Enter a valid water amount.");
   const today = date;
   const old = data.symptomLogs.find(entry => entry.log_date === today);
   const entry: SymptomLog = {
@@ -52,6 +55,7 @@ export function saveSymptoms(log: { symptoms: string[]; mood?: string; energyLev
     symptoms: log.symptoms, mood: log.mood || null, energy_level: log.energyLevel,
     notes: log.notes || null, created_at: old?.created_at ?? new Date().toISOString(),
     pain_level: log.painLevel, flow: log.flow,
+    sleep_hours: log.sleepHours, water_ml: log.waterMl,
   };
   data.symptomLogs = [entry, ...data.symptomLogs.filter(item => item.log_date !== today)];
   saveTracker(data);

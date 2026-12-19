@@ -16,7 +16,9 @@ npm run dev
 - Daily check-ins: symptoms, pain, energy, mood, flow, and journal.
 - Cycle interval and symptom-frequency charts, plus estimates based on recent recorded intervals or default settings.
 - Daily care checklist saved per date.
-- Export local records as JSON and clear all data.
+- Optional sleep and water logs, custom symptoms, rolling 30-day summaries, history search and month filters.
+- In-app daily and estimated-period reminders, plus generic iCalendar event exports (import into a calendar app for alerts).
+- JSON backup and validated restore, CSV report export, and clear all data.
 
 Data stays in this browser's localStorage. It is not synced or encrypted at rest by this app; anyone using the same browser profile may access it. Exports contain sensitive health information. Clearing browser data may erase records.
 
