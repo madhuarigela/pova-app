@@ -2,12 +2,14 @@ import type { Database } from "@/types/database";
 
 type Tables = Database["public"]["Tables"];
 type Profile = Tables["profiles"]["Row"];
-type CycleLog = Tables["cycle_logs"]["Row"];
-type SymptomLog = Tables["symptom_logs"]["Row"] & { pain_level?: number; flow?: string };
+export type CycleLog = Tables["cycle_logs"]["Row"];
+export type SymptomLog = Tables["symptom_logs"]["Row"] & { pain_level?: number; flow?: string };
 export interface TrackerData {
   profile: Profile | null;
   cycleLogs: CycleLog[];
   symptomLogs: SymptomLog[];
+  dailyGoals?: Record<string, string[]>;
+  theme?: "light" | "dark";
 }
 
 const KEY = "pova.local-tracker.v1";
@@ -40,9 +42,10 @@ export function saveProfile(values: Pick<Profile, "name" | "date_of_birth" | "he
   }
   saveTracker(data);
 }
-export function saveSymptoms(log: { symptoms: string[]; mood?: string; energyLevel: number; notes?: string; painLevel: number; flow?: string }) {
+export function saveSymptoms(log: { symptoms: string[]; mood?: string; energyLevel: number; notes?: string; painLevel: number; flow?: string }, date = localDate()) {
   const data = readTracker();
-  const today = localDate();
+  if (!validDate(date) || date > localDate()) throw new Error("Choose a valid date that is not in the future.");
+  const today = date;
   const old = data.symptomLogs.find(entry => entry.log_date === today);
   const entry: SymptomLog = {
     id: old?.id ?? crypto.randomUUID(), user_id: "local", log_date: today,
@@ -52,4 +55,54 @@ export function saveSymptoms(log: { symptoms: string[]; mood?: string; energyLev
   };
   data.symptomLogs = [entry, ...data.symptomLogs.filter(item => item.log_date !== today)];
   saveTracker(data);
+}
+
+export function validDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+export function dayDifference(from: string, to: string) {
+  return Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000);
+}
+export function addDays(from: string, days: number) {
+  return new Date(Date.parse(from + "T00:00:00Z") + days * 86400000).toISOString().slice(0,10);
+}
+export function savePeriod(start: string, end: string, flow: CycleLog["flow_intensity"], id?: string) {
+  if (!validDate(start) || start > localDate() || (end && (!validDate(end) || end < start || end > localDate()))) {
+    throw new Error("Choose valid period dates. End must be on or after start; neither can be in the future.");
+  }
+  const data = readTracker();
+  const old = data.cycleLogs.find(log => log.id === id);
+  if (data.cycleLogs.some(log => log.id !== id && log.start_date === start)) throw new Error("A period with this start date already exists. Edit it in history.");
+  const stamp = new Date().toISOString();
+  const entry: CycleLog = { id: old?.id ?? crypto.randomUUID(), user_id: "local", start_date: start, end_date: end || null, flow_intensity: flow, created_at: old?.created_at ?? stamp, updated_at: stamp };
+  data.cycleLogs = [entry, ...data.cycleLogs.filter(log => log.id !== entry.id)].sort((a,b) => b.start_date.localeCompare(a.start_date));
+  saveTracker(data);
+}
+export function deleteEntry(kind: "period" | "daily", id: string) {
+  const data = readTracker();
+  if (kind === "period") data.cycleLogs = data.cycleLogs.filter(log => log.id !== id);
+  else data.symptomLogs = data.symptomLogs.filter(log => log.id !== id);
+  saveTracker(data);
+}
+export function toggleGoal(date: string, goal: string) {
+  const data = readTracker();
+  const tasks = data.dailyGoals?.[date] || [];
+  data.dailyGoals = { ...data.dailyGoals, [date]: tasks.includes(goal) ? tasks.filter(task => task !== goal) : [...tasks, goal] };
+  saveTracker(data);
+}
+export function setTheme(theme: "light" | "dark") {
+  const data = readTracker();
+  data.theme = theme;
+  saveTracker(data);
+}
+export function getSummary(data: TrackerData, today = localDate()) {
+  const periods = [...data.cycleLogs].filter(log => validDate(log.start_date) && log.start_date <= today).sort((a,b) => b.start_date.localeCompare(a.start_date));
+  const intervals = periods.slice(0, 7).slice(0,-1).map((log,i) => dayDifference(periods[i+1]!.start_date, log.start_date)).filter(n=>n>0);
+  const average = intervals.length ? Math.round(intervals.reduce((a,b)=>a+b,0)/intervals.length) : data.profile?.avg_cycle_length ?? 28;
+  const latest = periods[0];
+  const day = latest ? dayDifference(latest.start_date,today)+1 : null;
+  const next = latest ? addDays(latest.start_date, average) : null;
+  return { periods, average, day, next, remaining: next ? dayDifference(today,next) : null, sampleCount: intervals.length };
 }

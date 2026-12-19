@@ -36,7 +36,7 @@ export function CycleAnalytics({ cycleLogs, symptomLogs }: CycleAnalyticsProps) 
         const d1 = new Date(log1.start_date);
         const d2 = new Date(log2.start_date);
         const diffDays = Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
-        if (diffDays >= 15 && diffDays <= 60) {
+        if (diffDays > 0) {
           cycleHistory.push({
             month: d1.toLocaleDateString("en-US", { month: "short" }),
             length: diffDays,
@@ -70,7 +70,7 @@ export function CycleAnalytics({ cycleLogs, symptomLogs }: CycleAnalyticsProps) 
           </div>
           <div>
             <h2 className="font-display font-semibold text-ink text-base">Cycle Analytics</h2>
-            <p className="text-xs text-ink-muted">Supabase historical analytics</p>
+            <p className="text-xs text-ink-muted">Based on recorded dates</p>
           </div>
         </div>
 
@@ -104,7 +104,7 @@ export function CycleAnalytics({ cycleLogs, symptomLogs }: CycleAnalyticsProps) 
             <div className="flex items-center justify-between text-xs text-ink-muted px-1">
               <span>Historical Cycles Recorded: <strong className="text-ink font-semibold">{cycleHistory.length}</strong></span>
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <TrendingUp className="h-3.5 w-3.5" /> Real Log Data
+                <TrendingUp className="h-3.5 w-3.5" /> Recorded intervals
               </span>
             </div>
 
@@ -118,7 +118,7 @@ export function CycleAnalytics({ cycleLogs, symptomLogs }: CycleAnalyticsProps) 
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="month" stroke="hsl(var(--ink-faint))" fontSize={11} tickLine={false} />
-                  <YAxis domain={[20, 45]} stroke="hsl(var(--ink-faint))" fontSize={11} tickLine={false} />
+                  <YAxis domain={[0, 'auto']} stroke="hsl(var(--ink-faint))" fontSize={11} tickLine={false} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "hsl(var(--surface))",
@@ -144,7 +144,7 @@ export function CycleAnalytics({ cycleLogs, symptomLogs }: CycleAnalyticsProps) 
             <AlertCircle className="h-8 w-8 text-ink-faint mx-auto" />
             <p className="text-sm font-semibold text-ink">No Cycle Analytics Available Yet</p>
             <p className="text-xs text-ink-muted max-w-xs mx-auto">
-              Log at least 2 consecutive period start dates in Supabase to view historical cycle length trends.
+              Log at least 2 period start dates to view historical cycle length trends.
             </p>
           </div>
         )
@@ -181,7 +181,7 @@ export function CycleAnalytics({ cycleLogs, symptomLogs }: CycleAnalyticsProps) 
           <AlertCircle className="h-8 w-8 text-ink-faint mx-auto" />
           <p className="text-sm font-semibold text-ink">No Symptom Frequency Data Recorded Yet</p>
           <p className="text-xs text-ink-muted max-w-xs mx-auto">
-            Use the &quot;Log Symptoms&quot; quick action to start tracking your daily physical symptoms.
+            Use the daily check-in to start tracking your daily physical symptoms.
           </p>
         </div>
       )}
