@@ -6,6 +6,12 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.print.PrintManager;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.webkit.*;
 import android.widget.Toast;
 import java.io.*;
@@ -17,6 +23,7 @@ public class MainActivity extends Activity {
     private static final String START = "https://" + HOST + "/index.html";
     private static final int PICK = 101, SAVE = 102;
     private WebView web;
+    private FrameLayout safeRoot;
     private ValueCallback<Uri[]> picker;
     private byte[] pending;
     private boolean local(Uri uri) {
@@ -24,18 +31,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xfffbf7f9);
-        getWindow().setNavigationBarColor(0xfffbf7f9);
-        web = new WebView(this);
-        web.setBackgroundColor(0xfffbf7f9);
-        if (android.os.Build.VERSION.SDK_INT >= 35) {
-            web.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() { public WindowInsets onApplyWindowInsets(android.view.View view, WindowInsets insets) {
-                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return WindowInsets.CONSUMED;
-            }});
-        }
-        setContentView(web);
+        configureSafeWindow();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(true);
@@ -76,6 +72,68 @@ public class MainActivity extends Activity {
         });
         if (state == null || web.restoreState(state) == null) web.loadUrl(START);
     }
+    /**
+     * Keep the entire WebView inside the actual system safe area. Padding the
+     * WebView itself does not constrain its HTML viewport or fixed navigation.
+     */
+    private void configureSafeWindow() {
+        Window window = getWindow();
+        final int barColor = 0xfffbf7f9;
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        safeRoot = new FrameLayout(this);
+        safeRoot.setBackgroundColor(barColor);
+        safeRoot.setClipChildren(true);
+        safeRoot.setClipToPadding(true);
+        web = new WebView(this);
+        web.setBackgroundColor(barColor);
+        safeRoot.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            // Android 15+ enforces edge-to-edge; use one explicit inset policy
+            // on all modern versions, including 3-button and gesture navigation.
+            window.setDecorFitsSystemWindows(false);
+            window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            window.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            window.setNavigationBarContrastEnforced(false);
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                int appearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(appearance, appearance);
+            }
+
+            safeRoot.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
+                    int types = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
+                    // Stable bars prevent jumps when transient system UI appears.
+                    android.graphics.Insets bars = insets.getInsetsIgnoringVisibility(types);
+                    android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                    view.setPadding(Math.max(bars.left, ime.left),
+                            Math.max(bars.top, ime.top),
+                            Math.max(bars.right, ime.right),
+                            Math.max(bars.bottom, ime.bottom));
+                    return WindowInsets.CONSUMED;
+                }
+            });
+        } else {
+            // Android 8–10: the default decor already keeps content between
+            // system bars, so adding the same insets again would double-pad it.
+            window.setStatusBarColor(barColor);
+            window.setNavigationBarColor(barColor);
+            window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+
+        setContentView(safeRoot);
+        safeRoot.requestApplyInsets();
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        if (safeRoot != null) safeRoot.requestApplyInsets();
+    }
+
     private WebResourceResponse denied() {
         return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
     }
