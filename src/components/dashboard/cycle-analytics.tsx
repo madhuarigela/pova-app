@@ -62,8 +62,8 @@ export function CycleAnalytics({ cycleLogs, symptomLogs }: CycleAnalyticsProps) 
   const COLORS = ["#E5484D", "#8E4EC6", "#F59E0B", "#30A46C", "#6B3F5E", "#30A46C"];
 
   return (
-    <div id="analytics" className="card p-5 glass space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-border">
+    <div id="analytics" className="card p-4 sm:p-5 glass min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
         <div className="flex items-center gap-2">
           <div className="p-2 rounded-xl bg-plum-100 dark:bg-plum-900/40 text-plum-700 dark:text-plum-300">
             <BarChart2 className="h-5 w-5" />
@@ -101,14 +101,14 @@ export function CycleAnalytics({ cycleLogs, symptomLogs }: CycleAnalyticsProps) 
       {activeTab === "history" ? (
         cycleHistory.length > 0 ? (
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs text-ink-muted px-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted px-1">
               <span>Historical Cycles Recorded: <strong className="text-ink font-semibold">{cycleHistory.length}</strong></span>
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                 <TrendingUp className="h-3.5 w-3.5" /> Recorded intervals
               </span>
             </div>
 
-            <div className="h-48 w-full pt-2">
+            <div className="h-48 min-w-0 w-full pt-2 sm:h-60">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={cycleHistory}>
                   <defs>

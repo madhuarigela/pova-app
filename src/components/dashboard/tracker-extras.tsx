@@ -41,7 +41,7 @@ export function TrackerExtras({data,changed,checkIn}:{data:TrackerData;changed:(
     ["Average sleep",stats.meanSleep===null?"—":stats.meanSleep+" h"],["Average water logged",stats.meanWater===null?"—":stats.meanWater+" mL"]
   ];
   return <div className="space-y-4">
-    <section className="card p-5 sm:p-6">
+    <section className="card min-w-0 p-4 sm:p-6">
       <h2 className="text-xl font-semibold">Last 30 days</h2><p className="mt-1 text-xs text-ink-muted">Summary of your recorded entries, not a health assessment.</p>
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">{metrics.map(([label,value])=><div key={label} className="rounded-2xl border border-border bg-surface-raised p-4"><div className="text-xl font-semibold tabular-nums">{value}</div><div className="mt-1 text-xs text-ink-muted">{label}</div></div>)}</div>
       {stats.topSymptoms.length>0&&<div className="mt-5"><h3 className="text-sm font-semibold">Most frequently logged symptoms</h3><div className="mt-3 space-y-2">{stats.topSymptoms.map(([name,count])=><div key={name} className="grid grid-cols-[minmax(90px,1fr)_2fr_auto] items-center gap-2 text-xs"><span className="break-words">{name}</span><div className="h-2 overflow-hidden rounded-full bg-surface-raised"><div className="h-full rounded-full bg-plum-500" style={{width:Math.min(100,count/Math.max(stats.checkins,1)*100)+"%"}}/></div><span>{count} days</span></div>)}</div></div>}
@@ -51,15 +51,15 @@ export function TrackerExtras({data,changed,checkIn}:{data:TrackerData;changed:(
       <p className="mt-1 text-xs text-ink-muted">In-app reminders appear while Pova is open. Calendar alerts require importing the downloaded event into your calendar app.</p>
       {checkDue&&<div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-plum-100 p-3 text-plum-900"><p className="text-sm">Your daily check-in is due.</p><button className="rounded-lg bg-plum-700 px-3 py-2 text-sm text-white" onClick={checkIn}>Check in</button></div>}
       {periodDue&&<p className="mt-3 rounded-xl bg-rose-100 p-3 text-sm text-rose-900">Your estimated period date is {summary.remaining===0?"today":summary.remaining+" day(s) away"}.</p>}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="pova-two-column mt-4">
         <div className="space-y-3 rounded-2xl border border-border p-4">
           <label className="flex items-center gap-3 font-medium"><input type="checkbox" className="accent-plum-700" checked={prefs.daily} onChange={e=>update({daily:e.target.checked})}/>Daily check-in</label>
-          <label className="flex items-center gap-2 text-sm">Time<input className={field} type="time" value={prefs.time} onChange={e=>{if(e.target.value)update({time:e.target.value});}}/></label>
+          <label className="flex flex-wrap items-center gap-2 text-sm">Time<input className={field} type="time" value={prefs.time} onChange={e=>{if(e.target.value)update({time:e.target.value});}}/></label>
           <button className={btn} onClick={()=>run(()=>download(buildReminderCalendar(clock>=prefs.time?addDays(today,1):today,prefs.time,true),"pova-daily.ics","text/calendar"),"Daily calendar file created.")}><CalendarPlus size={16}/>Daily calendar alert</button>
         </div>
         <div className="space-y-3 rounded-2xl border border-border p-4">
           <label className="flex items-center gap-3 font-medium"><input type="checkbox" className="accent-plum-700" checked={prefs.period} onChange={e=>update({period:e.target.checked})}/>Estimated period notice</label>
-          <label className="flex items-center gap-2 text-sm">Days before<select className={field} value={prefs.leadDays} onChange={e=>update({leadDays:+e.target.value})}>{[0,1,2,3,4,5,6,7].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+          <label className="flex flex-wrap items-center gap-2 text-sm">Days before<select className={field} value={prefs.leadDays} onChange={e=>update({leadDays:+e.target.value})}>{[0,1,2,3,4,5,6,7].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
           <button className={btn+" disabled:opacity-40"} disabled={!summary.next||summary.remaining===null||summary.remaining<0} onClick={()=>{if(summary.next){const d=addDays(summary.next,-prefs.leadDays);run(()=>download(buildReminderCalendar(d<today?today:d,prefs.time),"pova-estimate.ics","text/calendar"),"Estimate calendar file created.");}}}><CalendarPlus size={16}/>Period calendar alert</button>
         </div>
       </div>
