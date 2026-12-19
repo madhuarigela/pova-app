@@ -23,3 +23,7 @@ npm run dev
 Data stays in this browser's localStorage. It is not synced or encrypted at rest by this app; anyone using the same browser profile may access it. Exports contain sensitive health information. Clearing browser data may erase records.
 
 Legacy Supabase schema and row-level security remain untouched. Prior account records are not made public or imported. Care Circle and simulated AI chat are not part of the public dashboard. Estimates cannot establish fertility or serve as contraception or medical advice.
+
+## App experience
+
+Today, Calendar, Journal, Insights and Settings are distinct app views. Period end logging, recorded/estimated calendar ranges, optional temperature/fluid/LH observations, product-change counts and medication notes are user-entered. The appointment summary can be printed or saved as PDF. It excludes private journal and medication notes unless explicitly included. Fertility observations are not interpreted as confirmed ovulation or safe days. The interface links to NHS cycle information.

@@ -40,9 +40,9 @@ export function parseBackup(raw: string): TrackerData {
   });
   ids.clear();days.clear();
   const symptomLogs: SymptomLog[]=v.symptomLogs.map((p:unknown)=>{
-    if(!isObject(p)||!text(p.id,100)||!p.id||ids.has(p.id)||!date(p.log_date)||days.has(p.log_date)||!(p.symptoms===null||strings(p.symptoms))||!nullableText(p.mood,200)||!nullableText(p.notes,100000)||!nullableNumber(p.energy_level,1,5)||!stamp(p.created_at)||!(p.pain_level===undefined||numberRange(p.pain_level,0,5))||!(p.flow===undefined||text(p.flow,100))||!(p.sleep_hours===undefined||numberRange(p.sleep_hours,0,24))||!(p.water_ml===undefined||numberRange(p.water_ml,0,100000)))invalid();
+    if(!isObject(p)||!text(p.id,100)||!p.id||ids.has(p.id)||!date(p.log_date)||days.has(p.log_date)||!(p.symptoms===null||strings(p.symptoms))||!nullableText(p.mood,200)||!nullableText(p.notes,100000)||!nullableNumber(p.energy_level,1,5)||!stamp(p.created_at)||!(p.pain_level===undefined||numberRange(p.pain_level,0,5))||!(p.flow===undefined||text(p.flow,100))||!(p.sleep_hours===undefined||numberRange(p.sleep_hours,0,24))||!(p.water_ml===undefined||numberRange(p.water_ml,0,100000))||!(p.basal_temp_c===undefined||numberRange(p.basal_temp_c,30,45))||!(p.cervical_fluid===undefined||text(p.cervical_fluid,100))||!(p.lh_test===undefined||text(p.lh_test,100))||!(p.medication_note===undefined||text(p.medication_note,10000))||!(p.product_changes===undefined||(numberRange(p.product_changes,0,100)&&Number.isInteger(p.product_changes))))invalid();
     ids.add(p.id);days.add(p.log_date);
-    return {id:p.id,user_id:"local",log_date:p.log_date,symptoms:p.symptoms as string[]|null,mood:p.mood as string|null,notes:p.notes as string|null,energy_level:p.energy_level as number|null,created_at:p.created_at,pain_level:p.pain_level as number|undefined,flow:p.flow as string|undefined,sleep_hours:p.sleep_hours as number|undefined,water_ml:p.water_ml as number|undefined};
+    return {id:p.id,user_id:"local",log_date:p.log_date,symptoms:p.symptoms as string[]|null,mood:p.mood as string|null,notes:p.notes as string|null,energy_level:p.energy_level as number|null,created_at:p.created_at,pain_level:p.pain_level as number|undefined,flow:p.flow as string|undefined,sleep_hours:p.sleep_hours as number|undefined,water_ml:p.water_ml as number|undefined,basal_temp_c:p.basal_temp_c as number|undefined,cervical_fluid:p.cervical_fluid as string|undefined,lh_test:p.lh_test as string|undefined,medication_note:p.medication_note as string|undefined,product_changes:p.product_changes as number|undefined};
   });
   const out:TrackerData={profile,cycleLogs,symptomLogs};
   if(v.dailyGoals!==undefined){if(!isObject(v.dailyGoals))invalid();const goals:Record<string,string[]>={};for(const [d,g] of Object.entries(v.dailyGoals)){if(!date(d)||!strings(g))invalid();goals[d]=g;}out.dailyGoals=goals;}
@@ -57,10 +57,10 @@ function csvCell(v:unknown) {
   return '"'+s.replace(/"/g,'""')+'"';
 }
 export function buildCsv(data:TrackerData){
-  const rows:unknown[][]=[["Type","Start / date","End","Flow","Symptoms","Mood","Pain (0-5)","Energy (1-5)","Sleep hours","Water mL","Journal"]];
+  const rows:unknown[][]=[["Type","Start / date","End","Flow","Symptoms","Mood","Pain (0-5)","Energy (1-5)","Sleep hours","Water mL","Journal","Temperature °C","Cervical fluid","LH test","Medication note","Product changes"]];
   for(const p of data.cycleLogs)rows.push(["Period",p.start_date,p.end_date,p.flow_intensity]);
-  for(const p of data.symptomLogs)rows.push(["Check-in",p.log_date,"",p.flow,p.symptoms?.join("; "),p.mood,p.pain_level,p.energy_level,p.sleep_hours,p.water_ml,p.notes]);
-  return rows.map(row=>Array.from({length:11},(_,i)=>csvCell(row[i])).join(",")).join("\r\n");
+  for(const p of data.symptomLogs)rows.push(["Check-in",p.log_date,"",p.flow,p.symptoms?.join("; "),p.mood,p.pain_level,p.energy_level,p.sleep_hours,p.water_ml,p.notes,p.basal_temp_c,p.cervical_fluid,p.lh_test,p.medication_note,p.product_changes]);
+  return rows.map(row=>Array.from({length:16},(_,i)=>csvCell(row[i])).join(",")).join("\r\n");
 }
 const mean=(values:number[])=>values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.length*10)/10:null;
 export function recentInsights(data:TrackerData, today=localDate()){
