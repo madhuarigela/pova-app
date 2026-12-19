@@ -7,20 +7,17 @@ import {
   Menu, 
   X 
 } from "lucide-react";
-import { LogoutButton } from "@/components/auth/logout-button";
-import type { User } from "@supabase/supabase-js";
 
 interface HeaderNavProps {
-  user: User | null;
   userName?: string;
   phaseName?: string;
 }
 
-export function HeaderNav({ user, userName, phaseName }: HeaderNavProps) {
+export function HeaderNav({ userName, phaseName }: HeaderNavProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-  const displayName = userName || user?.user_metadata?.name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "User";
+  const displayName = userName || "Local profile";
 
   return (
     <header className="sticky top-0 z-40 w-full backdrop-blur-xl bg-surface/80 border-b border-border/60 transition-all">
@@ -52,9 +49,7 @@ export function HeaderNav({ user, userName, phaseName }: HeaderNavProps) {
             <a href="#analytics" className="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-surface-raised transition">
               Analytics
             </a>
-            <a href="#care-circle" className="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-surface-raised transition">
-              Care Circle
-            </a>
+            <Link href="/onboarding" className="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-surface-raised transition">Cycle settings</Link>
           </nav>
         </div>
 
@@ -99,7 +94,7 @@ export function HeaderNav({ user, userName, phaseName }: HeaderNavProps) {
                 {displayName}
               </span>
             </div>
-            <LogoutButton />
+            
           </div>
 
           {/* Mobile Menu Toggle */}
@@ -122,7 +117,7 @@ export function HeaderNav({ user, userName, phaseName }: HeaderNavProps) {
             </div>
             <div className="flex flex-col">
               <span className="font-semibold text-sm text-ink">{displayName}</span>
-              <span className="text-xs text-ink-muted">{user?.email}</span>
+              <span className="text-xs text-ink-muted">On this browser</span>
             </div>
           </div>
           <nav className="flex flex-col space-y-1 text-sm font-medium">
@@ -135,12 +130,10 @@ export function HeaderNav({ user, userName, phaseName }: HeaderNavProps) {
             <a href="#analytics" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-raised">
               Analytics
             </a>
-            <a href="#care-circle" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-raised">
-              Care Circle
-            </a>
+            <Link href="/onboarding" className="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-surface-raised transition">Cycle settings</Link>
           </nav>
           <div className="pt-2 border-t border-border">
-            <LogoutButton />
+            
           </div>
         </div>
       )}

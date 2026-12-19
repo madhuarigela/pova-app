@@ -5,10 +5,7 @@ import { Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/client";
-import type { Database } from "@/types/database";
-
-type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
+import { readTracker, saveProfile, localDate } from "@/lib/local-tracker";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -21,98 +18,47 @@ export default function OnboardingPage() {
   const [dob, setDob] = useState("");
   const [heightCm, setHeightCm] = useState<string>("");
   const [weightKg, setWeightKg] = useState<string>("");
-  const [lastPeriodDate, setLastPeriodDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 14);
-    return d.toISOString().split("T")[0] || "";
-  });
+  const [lastPeriodDate, setLastPeriodDate] = useState("");
   const [avgCycleLength, setAvgCycleLength] = useState<number>(28);
   const [avgPeriodLength, setAvgPeriodLength] = useState<number>(5);
 
   useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) {
-        router.push("/login");
-        return;
+    try {
+      const data = readTracker();
+      const p = data.profile;
+      if (p) {
+        setName(p.name || "");
+        setDob(p.date_of_birth || "");
+        setHeightCm(p.height_cm == null ? "" : String(p.height_cm));
+        setWeightKg(p.weight_kg == null ? "" : String(p.weight_kg));
+        setAvgCycleLength(p.avg_cycle_length || 28);
+        setAvgPeriodLength(p.avg_period_length || 5);
       }
+      setLastPeriodDate([...data.cycleLogs].sort((a,b) => b.start_date.localeCompare(a.start_date))[0]?.start_date || "");
+    } catch {
+      setError("Unable to read saved data on this browser.");
+    } finally {
+      setFetchingUser(false);
+    }
+  }, []);
 
-      // Prefill name from user metadata if available
-      const prefillName = user.user_metadata?.name || user.user_metadata?.full_name || "";
-      if (prefillName) setName(prefillName);
-
-      // Check if profile already has data
-      supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle()
-        .then(({ data: profile }) => {
-          if (profile) {
-            const p = profile as ProfileRow;
-            if (p.name) setName(p.name);
-            if (p.date_of_birth) setDob(p.date_of_birth);
-            if (p.height_cm) setHeightCm(String(p.height_cm));
-            if (p.weight_kg) setWeightKg(String(p.weight_kg));
-            if (p.avg_cycle_length) setAvgCycleLength(p.avg_cycle_length);
-            if (p.avg_period_length) setAvgPeriodLength(p.avg_period_length);
-          }
-          setFetchingUser(false);
-        });
-    });
-  }, [router]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
-
     try {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        setError("User session expired. Please sign in again.");
-        setLoading(false);
-        return;
-      }
-
-      // 1. Save profile to Supabase
-      const { error: profileError } = await supabase.from("profiles").upsert({
-        id: user.id,
+      if (lastPeriodDate > localDate() || avgPeriodLength > avgCycleLength) throw new Error("Check the period date and cycle lengths.");
+      saveProfile({
         name: name.trim() || null,
         date_of_birth: dob || null,
         height_cm: heightCm ? Number(heightCm) : null,
         weight_kg: weightKg ? Number(weightKg) : null,
-        avg_cycle_length: Number(avgCycleLength),
-        avg_period_length: Number(avgPeriodLength),
-        onboarding_completed_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-
-      if (profileError) {
-        setError(profileError.message);
-        setLoading(false);
-        return;
-      }
-
-      // 2. Save initial period log if lastPeriodDate provided
-      if (lastPeriodDate) {
-        await supabase.from("cycle_logs").insert({
-          user_id: user.id,
-          start_date: lastPeriodDate,
-          flow_intensity: "medium",
-        });
-      }
-
-      // 3. Redirect to dashboard
+        avg_cycle_length: avgCycleLength,
+        avg_period_length: avgPeriodLength,
+      }, lastPeriodDate);
       router.push("/dashboard");
-      router.refresh();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to save onboarding data.";
-      setError(msg);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to save local data.");
       setLoading(false);
     }
   };
@@ -137,7 +83,7 @@ export default function OnboardingPage() {
             </div>
             <h1 className="text-2xl font-display font-bold text-ink">Set Up Your POVA Profile</h1>
             <p className="text-ink-muted text-sm mt-1">
-              Enter your real cycle parameters to enable personalized calculations.
+              Enter your cycle parameters. They are saved only in this browser.
             </p>
           </div>
 
@@ -199,6 +145,7 @@ export default function OnboardingPage() {
                 <input
                   type="date"
                   required
+                  max={localDate()}
                   value={lastPeriodDate}
                   onChange={(e) => setLastPeriodDate(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-border bg-surface text-ink text-xs focus:ring-2 focus:ring-plum-500 focus:outline-none"
@@ -239,9 +186,10 @@ export default function OnboardingPage() {
             </div>
 
             <Button type="submit" size="lg" className="w-full mt-4 bg-plum-700 hover:bg-plum-900 text-white" loading={loading}>
-              Complete Onboarding & View Dashboard
+              Save & View Dashboard
             </Button>
           </form>
+          <button type="button" onClick={() => router.push('/dashboard')} className="text-sm text-ink-muted mt-4 underline">Back to dashboard</button>
         </GlassCard>
       </div>
     </div>
