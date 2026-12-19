@@ -14,7 +14,7 @@ const views = [
   ["Settings", "Make it yours"],
 ] as const;
 
-for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
+for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900]] as const) {
   test(`dashboard and editors fit ${width} × ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/dashboard");

@@ -27,3 +27,17 @@ Legacy Supabase schema and row-level security remain untouched. Prior account re
 ## App experience
 
 Today, Calendar, Journal, Insights and Settings are distinct app views. Period end logging, recorded/estimated calendar ranges, optional temperature/fluid/LH observations, product-change counts and medication notes are user-entered. The appointment summary can be printed or saved as PDF. It excludes private journal and medication notes unless explicitly included. Fertility observations are not interpreted as confirmed ovulation or safe days. The interface links to NHS cycle information.
+
+## Android APK
+
+The Android package bundles the same tracker components as the web app, without a remote website or login. Android 8.0+ is required. The app has no Internet permission, no cloud backup and stores its records in its own WebView storage. Existing browser records can be transferred via JSON export/restore. Native file pickers support JSON restore and CSV, JSON and calendar export. The report uses the Android print dialog. Reminders remain in-app, not background notifications.
+
+Build a test-signed APK using a JDK, Node.js, Android SDK platform 35 and build-tools 35.0.0:
+
+```sh
+npm ci
+sdkmanager "platforms;android-35" "build-tools;35.0.0"
+bash android-app/build.sh
+```
+
+Output: `android-app/build/Pova.apk`. The script creates a test keystore outside the repo. Preserve the same key for test updates; use a separately secured production signing key and release process before Play Store distribution. Never commit private signing keys.

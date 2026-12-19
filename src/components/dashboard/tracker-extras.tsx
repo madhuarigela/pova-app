@@ -8,6 +8,8 @@ import { DEFAULT_REMINDERS, saveReminders, parseBackup, restoreBackup, recentIns
 const btn="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-semibold hover:bg-surface-raised";
 const field="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink";
 function download(content:string,filename:string,mime:string){
+  const native = (window as Window & { PovaNative?: { saveFile: (content:string, filename:string, mime:string)=>void } }).PovaNative;
+  if(native){native.saveFile(content,filename,mime);return;}
   const url=URL.createObjectURL(new Blob([content],{type:mime}));
   const a=document.createElement("a");a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }

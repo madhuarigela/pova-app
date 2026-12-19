@@ -23,3 +23,7 @@ yarn-error.log*
 # OS files
 .DS_Store
 Thumbs.db
+# Android package intermediates and private signing keys
+/android-web/dist/
+/android-app/build/
+*.keystore
