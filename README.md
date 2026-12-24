@@ -41,3 +41,11 @@ bash android-app/build.sh
 ```
 
 Output: `android-app/build/Pova.apk`. The script creates a test keystore outside the repo. Preserve the same key for test updates; use a separately secured production signing key and release process before Play Store distribution. Never commit private signing keys.
+
+## Contributing
+
+Issues and pull requests are welcome. Use a local installation with fictional test data. Before proposing changes, run `npm ci`, `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`. The responsive browser tests can be run with `npm run test:e2e` after installing Playwright's required browsers. Describe the behavior you changed and how you tested it. Do not include real cycle records, medical details, credentials, or private exports in issues or contributions. The public account-free tracker does not require backend credentials; for any work on legacy Supabase functionality, use your own isolated test project, not the existing deployment.
+
+## License
+
+Pova's original project source and documentation are available under the [MIT License](LICENSE). Third-party dependencies and components remain governed by their respective licenses. The license does not grant access to any hosted service, user data, or credentials.
